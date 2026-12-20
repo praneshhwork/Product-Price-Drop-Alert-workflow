@@ -1,0 +1,340 @@
+{
+  "name": "Automated Product Price Tracker",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 8,
+              "triggerAtMinute": 45
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "5d961cdc-dc98-4970-91f5-96e5c308f9bd",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "const products = [\n  {\n    productId: 1,\n    productName: \"Essence Mascara\",\n    threshold: 8,\n    productUrl: \"https://dummyjson.com/products/1\"\n  },\n  {\n    productId: 2,\n    productName: \"Eyeshadow Palette\",\n    threshold: 20,\n    productUrl: \"https://dummyjson.com/products/2\"\n  },\n  {\n    productId: 3,\n    productName: \"Powder Canister\",\n    threshold: 15,\n    productUrl: \"https://dummyjson.com/products/3\"\n  }\n];\n\nreturn products.map(product => ({\n  json: product\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "95496130-6730-4865-81ed-3390293ab374",
+      "name": "Product Configuration"
+    },
+    {
+      "parameters": {
+        "url": "=https://dummyjson.com/products/{{ $json.productId }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "87ddf2e8-a15c-463b-bde4-b560f658ff38",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst api = $json;\n\n// Get original product configuration\nconst product = $('Product Configuration').item.json;\n\n// Extract API price\nconst price = Number(api.price);\n\n// Get threshold\nconst threshold = Number(product.threshold);\n\nif (Number.isNaN(price)) {\n  throw new Error('Product price is missing');\n}\n\nif (Number.isNaN(threshold)) {\n  throw new Error('Threshold price is missing');\n}\n\nreturn {\n  json: {\n    productName: api.title || product.productName,\n    productId: product.productId,\n    currentPrice: price,\n    threshold: threshold,\n    availability: api.availabilityStatus || 'Unknown',\n    productUrl: product.productUrl,\n    timestamp: new Date().toISOString(),\n    priceStatus: price < threshold\n      ? 'PRICE DROPPED'\n      : 'ABOVE THRESHOLD'\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "1529a3ab-c28a-4a13-a5fd-ebc84508036f",
+      "name": "Price Analysis"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1KUxBwF6tLMlod1g6OTyo07NAfBZ-0ZuPMe_9raeza6c",
+          "mode": "list",
+          "cachedResultName": "Product Price Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1KUxBwF6tLMlod1g6OTyo07NAfBZ-0ZuPMe_9raeza6c/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1KUxBwF6tLMlod1g6OTyo07NAfBZ-0ZuPMe_9raeza6c/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $json.timestamp }}",
+            "Product ID": "={{ $json.productId }}",
+            "Product Name": "={{ $json.productName }}",
+            "Current Price": "={{ $json.currentPrice }}",
+            "Threshold": "={{ $json.threshold }}",
+            "Availability": "={{ $json.availability }}",
+            "Price Status": "={{ $json.priceStatus }}",
+            "Product URL": "={{ $json.productUrl }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Product Name",
+              "displayName": "Product Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Product ID",
+              "displayName": "Product ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Current Price",
+              "displayName": "Current Price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Threshold",
+              "displayName": "Threshold",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Availability",
+              "displayName": "Availability",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Price Status",
+              "displayName": "Price Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Product URL",
+              "displayName": "Product URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        0
+      ],
+      "id": "47c41f68-67f3-4561-a8c9-c638411f3ba8",
+      "name": "Product Price Tracker",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "m7HYBdfcaHTublSo",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "0d469584-d6dc-4c97-bd54-862894f00785",
+              "leftValue": "={{ $json['Current Price'] }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            },
+            {
+              "id": "b4b93d0d-6003-4297-97f1-9557f3603a73",
+              "leftValue": "={{ $json.Threshold }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "8961e311-38af-4449-9452-a796030d02ca",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "praneshhwork@gmail.com",
+        "subject": "={{ $json['Product Name'] }}",
+        "emailType": "text",
+        "message": "=🚨 PRODUCT PRICE DROP ALERT!  Product: {{ $json['Product Name'] }} Current Price:{{ $json['Current Price'] }}   Your Threshold: ${{ $json.Threshold }} Availability:{{ $json.Availability }} Product Link:{{ $json['Product URL'] }}  Time: {{ $json.Timestamp }}  Great news! The product price is below your target price.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        96
+      ],
+      "id": "28dfebd6-9500-4f69-97e2-49301468d67a",
+      "name": "Send a message",
+      "webhookId": "f440a8f1-433e-484e-a088-8a0d9a6e3c53",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "2NNXWbI2rSm5cvIn",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Product Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Product Configuration": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Price Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Price Analysis": {
+      "main": [
+        [
+          {
+            "node": "Product Price Tracker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Product Price Tracker": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4e093f2e-8bbf-46c1-a55a-d10146b9f094",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e605f19d96f2b29841820c358776327485a317a6b047d3223ac32ef37f11ea7d"
+  },
+  "nodeGroups": [],
+  "id": "H6zCC4nObcbtsifo",
+  "tags": []
+}
